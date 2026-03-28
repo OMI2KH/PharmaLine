@@ -1,0 +1,526 @@
+{
+  "name": "pharmaline-backend",
+  "version": "2.0.0",
+  "description": "PharmaLine Backend API - Enterprise B2B Pharmaceutical Marketplace with Blockchain Provenance, AI Recommendations, and Secure Payments",
+  "main": "dist/server.js",
+  "scripts": {
+    "start": "node dist/server.js",
+    "dev": "nodemon --exec babel-node src/server.js",
+    "dev:debug": "nodemon --inspect --exec babel-node src/server.js",
+    "build": "babel src --out-dir dist --copy-files --source-maps",
+    "build:watch": "babel src --out-dir dist --copy-files --source-maps --watch",
+    "clean": "rimraf dist coverage logs/*.log",
+    "test": "jest --coverage --detectOpenHandles --forceExit",
+    "test:watch": "jest --watch",
+    "test:unit": "jest tests/unit --coverage",
+    "test:integration": "jest tests/integration --coverage --runInBand",
+    "test:e2e": "jest tests/e2e --coverage --runInBand",
+    "test:coverage": "jest --coverage --collectCoverageFrom='src/**/*.js'",
+    "test:ci": "jest --coverage --maxWorkers=2 --ci",
+    "test:debug": "node --inspect-brk node_modules/.bin/jest --runInBand",
+    "lint": "eslint src/**/*.js",
+    "lint:fix": "eslint src/**/*.js --fix",
+    "format": "prettier --write 'src/**/*.js'",
+    "format:check": "prettier --check 'src/**/*.js'",
+    "migrate": "node scripts/migrate.js",
+    "migrate:create": "node scripts/create-migration.js",
+    "migrate:undo": "node scripts/migrate-undo.js",
+    "migrate:undo:all": "node scripts/migrate-undo-all.js",
+    "seed": "node scripts/seed.js",
+    "seed:create": "node scripts/create-seed.js",
+    "seed:undo": "node scripts/seed-undo.js",
+    "seed:test": "NODE_ENV=test node scripts/seed.js",
+    "seed:prod": "NODE_ENV=production node scripts/seed.js",
+    "db:reset": "npm run migrate:undo:all && npm run migrate && npm run seed",
+    "db:backup": "node scripts/backup.js",
+    "db:restore": "node scripts/restore.js",
+    "docker:build": "docker build -t pharmaline-backend .",
+    "docker:build:prod": "docker build -f Dockerfile.prod -t pharmaline-backend:prod .",
+    "docker:run": "docker run -p 5000:5000 pharmaline-backend",
+    "docker:run:dev": "docker run -p 5000:5000 -p 9229:9229 pharmaline-backend:dev",
+    "docs:generate": "node scripts/generate-docs.js",
+    "docs:serve": "swagger-ui-watcher src/swagger/swagger.yaml",
+    "security:audit": "npm audit --production",
+    "security:fix": "npm audit fix",
+    "security:scan": "snyk test",
+    "pm2:start": "pm2 start ecosystem.config.js",
+    "pm2:stop": "pm2 stop pharmaline-backend",
+    "pm2:restart": "pm2 restart pharmaline-backend",
+    "pm2:delete": "pm2 delete pharmaline-backend",
+    "pm2:logs": "pm2 logs pharmaline-backend",
+    "pm2:monit": "pm2 monit",
+    "health": "node scripts/health-check.js",
+    "metrics": "node scripts/metrics.js",
+    "monitor": "pm2 start ecosystem.config.js && pm2 monit",
+    "analyze": "npm-run-all analyze:deps analyze:size",
+    "analyze:deps": "npx depcheck",
+    "analyze:size": "npx cost-of-modules",
+    "analyze:circular": "npx madge --circular src/",
+    "benchmark": "node scripts/benchmark.js",
+    "stress": "node scripts/stress-test.js",
+    "load": "node scripts/load-test.js",
+    "type-check": "npx tsc --noEmit",
+    "validate": "npm-run-all lint test build",
+    "precommit": "lint-staged",
+    "prepare": "husky install",
+    "postinstall": "npm run security:audit",
+    "prestart": "npm run build",
+    "predev": "npm run migrate",
+    "predocker:build": "npm run lint",
+    "postdocker:build": "echo 'Docker build completed'",
+    "release": "standard-version",
+    "release:major": "standard-version --release-as major",
+    "release:minor": "standard-version --release-as minor",
+    "release:patch": "standard-version --release-as patch",
+    "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s",
+    "version": "npm run build && git add dist",
+    "postversion": "git push && git push --tags",
+    "deploy": "npm run build && npm run pm2:restart",
+    "deploy:docker": "npm run docker:build:prod && npm run docker:push",
+    "deploy:aws": "npm run build && npm run deploy:aws:eb",
+    "deploy:aws:eb": "eb deploy",
+    "deploy:gcp": "gcloud app deploy",
+    "deploy:azure": "az webapp up",
+    "logs": "tail -f logs/app.log",
+    "logs:error": "tail -f logs/error.log",
+    "logs:pm2": "pm2 logs",
+    "backup": "node scripts/backup.js",
+    "restore": "node scripts/restore.js",
+    "cleanup": "node scripts/cleanup.js",
+    "cron:backup": "node scripts/cron/backup.js",
+    "cron:cleanup": "node scripts/cron/cleanup.js",
+    "cron:reports": "node scripts/cron/reports.js",
+    "init": "npm install && npm run migrate && npm run seed",
+    "repl": "node scripts/repl.js",
+    "shell": "node scripts/shell.js",
+    "console": "node scripts/console.js"
+  },
+  "dependencies": {
+    "@babel/runtime": "^7.23.5",
+    "@google-cloud/storage": "^7.7.0",
+    "@hyperledger/fabric-gateway": "^1.4.0",
+    "@sentry/node": "^7.91.0",
+    "amqplib": "^0.10.3",
+    "argon2": "^0.31.2",
+    "async": "^3.2.5",
+    "axios": "^1.6.2",
+    "bcryptjs": "^2.4.3",
+    "bull": "^4.11.5",
+    "bull-board": "^5.5.0",
+    "celebrate": "^15.0.1",
+    "compression": "^1.7.4",
+    "cors": "^2.8.5",
+    "cron": "^3.1.6",
+    "crypto-js": "^4.2.0",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-async-errors": "^3.1.1",
+    "express-mongo-sanitize": "^2.2.0",
+    "express-rate-limit": "^7.1.5",
+    "express-session": "^1.17.3",
+    "express-validator": "^7.0.1",
+    "firebase-admin": "^11.11.0",
+    "helmet": "^7.1.0",
+    "ioredis": "^5.3.2",
+    "joi": "^17.11.0",
+    "jsonwebtoken": "^9.0.2",
+    "kafkajs": "^2.2.4",
+    "lodash": "^4.17.21",
+    "moment": "^2.29.4",
+    "moment-timezone": "^0.5.43",
+    "mongoose": "^8.0.3",
+    "morgan": "^1.10.0",
+    "multer": "^1.4.5-lts.1",
+    "multer-firebase-storage": "^2.0.0",
+    "nanoid": "^5.0.2",
+    "newrelic": "^11.10.0",
+    "nodemailer": "^6.9.7",
+    "nodemailer-express-handlebars": "^6.1.0",
+    "openai": "^4.20.1",
+    "otplib": "^12.0.1",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.1",
+    "passport-local": "^1.0.0",
+    "pg": "^8.11.3",
+    "pg-hstore": "^2.3.4",
+    "pino": "^8.17.1",
+    "pino-pretty": "^10.3.1",
+    "prom-client": "^15.0.0",
+    "qrcode": "^1.5.3",
+    "rate-limit-redis": "^4.0.0",
+    "redis": "^4.6.11",
+    "reflect-metadata": "^0.2.1",
+    "sequelize": "^6.35.1",
+    "socket.io": "^4.5.4",
+    "socket.io-redis": "^6.1.1",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.0",
+    "twilio": "^4.19.3",
+    "uuid": "^9.0.1",
+    "winston": "^3.11.0",
+    "winston-daily-rotate-file": "^4.7.1",
+    "xlsx": "^0.18.5",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@babel/cli": "^7.23.4",
+    "@babel/core": "^7.23.5",
+    "@babel/eslint-parser": "^7.23.3",
+    "@babel/node": "^7.22.19",
+    "@babel/plugin-proposal-class-properties": "^7.18.6",
+    "@babel/plugin-proposal-decorators": "^7.23.5",
+    "@babel/plugin-transform-runtime": "^7.23.4",
+    "@babel/preset-env": "^7.23.5",
+    "@babel/register": "^7.22.15",
+    "@commitlint/cli": "^18.4.3",
+    "@commitlint/config-conventional": "^18.4.3",
+    "@faker-js/faker": "^8.3.1",
+    "@types/jest": "^29.5.11",
+    "@types/node": "^20.10.5",
+    "artillery": "^2.0.4",
+    "babel-plugin-module-resolver": "^5.0.0",
+    "babel-plugin-source-map-support": "^2.2.0",
+    "cross-env": "^7.0.3",
+    "depcheck": "^1.4.7",
+    "dotenv-cli": "^7.3.0",
+    "eslint": "^8.56.0",
+    "eslint-config-airbnb-base": "^15.0.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-import-resolver-babel-module": "^5.3.2",
+    "eslint-plugin-import": "^2.29.1",
+    "eslint-plugin-jest": "^27.6.0",
+    "eslint-plugin-prettier": "^5.1.2",
+    "eslint-plugin-security": "^1.7.1",
+    "husky": "^8.0.3",
+    "jest": "^29.7.0",
+    "lint-staged": "^15.2.0",
+    "madge": "^6.1.0",
+    "nodemon": "^3.0.2",
+    "npm-run-all": "^4.1.5",
+    "prettier": "^3.1.1",
+    "rimraf": "^5.0.5",
+    "sinon": "^17.0.1",
+    "source-map-support": "^0.5.21",
+    "standard-version": "^9.5.0",
+    "supertest": "^6.3.3",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "keywords": [
+    "pharmaceutical",
+    "b2b",
+    "marketplace",
+    "ethiopia",
+    "healthcare",
+    "supply-chain",
+    "blockchain",
+    "hyperledger",
+    "fabric",
+    "ai",
+    "machine-learning",
+    "nodejs",
+    "express",
+    "postgresql",
+    "sequelize",
+    "redis",
+    "kafka",
+    "microservices",
+    "rest-api",
+    "graphql",
+    "websocket",
+    "socket.io",
+    "jwt",
+    "oauth2",
+    "telebirr",
+    "webirr",
+    "payment-gateway",
+    "efda",
+    "verification",
+    "qr-code",
+    "anti-counterfeit",
+    "pharmacy",
+    "drug-distribution",
+    "logistics",
+    "inventory-management",
+    "order-management",
+    "enterprise",
+    "production-ready",
+    "docker",
+    "kubernetes",
+    "aws",
+    "gcp",
+    "azure"
+  ],
+  "author": "PharmaLine Technologies PLC <backend@pharmaline.et>",
+  "contributors": [
+    {
+      "name": "Engineering Team",
+      "email": "engineering@pharmaline.et",
+      "url": "https://pharmaline.et/team"
+    },
+    {
+      "name": "Security Team",
+      "email": "security@pharmaline.et"
+    },
+    {
+      "name": "DevOps Team",
+      "email": "devops@pharmaline.et"
+    }
+  ],
+  "license": "Proprietary",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-org/pharma-b2b-platform.git",
+    "directory": "backend"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/pharma-b2b-platform/issues",
+    "email": "backend-issues@pharmaline.et"
+  },
+  "homepage": "https://pharmaline.et",
+  "funding": {
+    "type": "corporate",
+    "url": "https://pharmaline.et/invest"
+  },
+  "private": true,
+  "volta": {
+    "node": "20.11.0",
+    "npm": "10.2.4"
+  },
+  "packageManager": "npm@10.2.4",
+  "jest": {
+    "testEnvironment": "node",
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "/tests/",
+      "/dist/"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "branches": 80,
+        "functions": 80,
+        "lines": 80,
+        "statements": 80
+      }
+    },
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/**/*.test.js",
+      "!src/tests/**/*.js"
+    ],
+    "testMatch": [
+      "**/tests/**/*.test.js"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/tests/setup.js"
+    ],
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/src/$1"
+    }
+  },
+  "lint-staged": {
+    "*.js": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.json": [
+      "prettier --write"
+    ]
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "lint-staged",
+      "pre-push": "npm test",
+      "commit-msg": "commitlint -E HUSKY_GIT_PARAMS"
+    }
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/cz-conventional-changelog"
+    }
+  },
+  "nodemonConfig": {
+    "watch": [
+      "src"
+    ],
+    "ext": "js,json",
+    "ignore": [
+      "src/tests/*",
+      "dist/*"
+    ],
+    "exec": "babel-node src/server.js",
+    "env": {
+      "NODE_ENV": "development"
+    }
+  },
+  "babel": {
+    "presets": [
+      "@babel/preset-env"
+    ],
+    "plugins": [
+      "@babel/plugin-transform-runtime",
+      [
+        "module-resolver",
+        {
+          "root": [
+            "./src"
+          ],
+          "alias": {
+            "@config": "./src/config",
+            "@controllers": "./src/controllers",
+            "@models": "./src/models",
+            "@routes": "./src/routes",
+            "@middleware": "./src/middleware",
+            "@services": "./src/services",
+            "@utils": "./src/utils",
+            "@validators": "./src/validators",
+            "@workers": "./src/workers",
+            "@events": "./src/events",
+            "@blockchain": "./src/blockchain",
+            "@ai": "./src/ai"
+          }
+        }
+      ]
+    ]
+  },
+  "eslintConfig": {
+    "env": {
+      "node": true,
+      "jest": true,
+      "es2021": true
+    },
+    "extends": [
+      "airbnb-base",
+      "plugin:security/recommended",
+      "prettier"
+    ],
+    "parser": "@babel/eslint-parser",
+    "parserOptions": {
+      "ecmaVersion": 12,
+      "sourceType": "module",
+      "requireConfigFile": false
+    },
+    "plugins": [
+      "security",
+      "prettier"
+    ],
+    "rules": {
+      "prettier/prettier": "error",
+      "no-console": "off",
+      "import/prefer-default-export": "off",
+      "import/no-unresolved": "off",
+      "security/detect-object-injection": "off",
+      "class-methods-use-this": "off",
+      "no-underscore-dangle": "off",
+      "camelcase": "off",
+      "no-param-reassign": "off",
+      "consistent-return": "off",
+      "no-await-in-loop": "off",
+      "no-restricted-syntax": "off"
+    },
+    "settings": {
+      "import/resolver": {
+        "babel-module": {}
+      }
+    }
+  },
+  "prettier": {
+    "singleQuote": true,
+    "trailingComma": "none",
+    "printWidth": 100,
+    "tabWidth": 2,
+    "semi": true,
+    "bracketSpacing": true,
+    "arrowParens": "always"
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ]
+  },
+  "standard-version": {
+    "scripts": {
+      "postbump": "npm run build"
+    },
+    "skip": {
+      "tag": true
+    }
+  },
+  "release": {
+    "branches": [
+      "main",
+      "develop",
+      "release/*"
+    ],
+    "plugins": [
+      "@semantic-release/commit-analyzer",
+      "@semantic-release/release-notes-generator",
+      "@semantic-release/changelog",
+      "@semantic-release/npm",
+      "@semantic-release/git",
+      "@semantic-release/github"
+    ]
+  },
+  "files": [
+    "dist/",
+    "src/",
+    "scripts/",
+    "migrations/",
+    "seeders/",
+    "package.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "ecosystem.config.js"
+  ],
+  "maintainers": [
+    {
+      "name": "PharmaLine Backend Team",
+      "email": "backend-maintainers@pharmaline.et"
+    }
+  ],
+  "directories": {
+    "lib": "src",
+    "test": "tests",
+    "doc": "docs",
+    "bin": "scripts"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "restricted"
+  },
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "bundledDependencies": [],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "scripts-info": {
+    "start": "Start production server",
+    "dev": "Start development server with hot reload",
+    "build": "Build for production",
+    "test": "Run all tests with coverage",
+    "lint": "Check code quality",
+    "migrate": "Run database migrations",
+    "seed": "Seed database with test data",
+    "db:reset": "Reset database (undo all migrations + migrate + seed)",
+    "docker:build": "Build Docker image",
+    "docs:serve": "Serve API documentation",
+    "security:audit": "Check for vulnerabilities",
+    "pm2:start": "Start with PM2 process manager",
+    "health": "Check system health",
+    "metrics": "View performance metrics",
+    "benchmark": "Run performance benchmarks",
+    "validate": "Run all validation checks (lint + test + build)"
+  }
+}

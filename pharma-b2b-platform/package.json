@@ -1,0 +1,360 @@
+{
+  "name": "pharma-b2b-platform",
+  "version": "2.0.0",
+  "description": "PharmaLine - Verified B2B Pharmaceutical Marketplace connecting suppliers and pharmacies in Ethiopia with blockchain provenance, AI recommendations, and secure payments.",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend",
+    "mobile"
+  ],
+  "scripts": {
+    "dev": "concurrently --names \"BACKEND,FRONTEND,MOBILE\" --prefix-colors \"blue.bold,green.bold,magenta.bold\" \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:mobile\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:mobile": "cd mobile && npm run start",
+    
+    "build": "run-s build:backend build:frontend build:mobile",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "build:mobile": "cd mobile && npm run build",
+    
+    "start": "concurrently --kill-others \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:backend": "cd backend && npm start",
+    "start:frontend": "cd frontend && npm start",
+    
+    "test": "run-s test:backend test:frontend test:mobile",
+    "test:backend": "cd backend && npm test",
+    "test:frontend": "cd frontend && npm test",
+    "test:mobile": "cd mobile && npm test",
+    "test:watch": "concurrently \"npm run test:backend -- --watch\" \"npm run test:frontend -- --watch\"",
+    "test:coverage": "concurrently \"npm run test:backend -- --coverage\" \"npm run test:frontend -- --coverage\"",
+    "test:e2e": "cd frontend && npm run test:e2e",
+    
+    "lint": "run-s lint:backend lint:frontend lint:mobile",
+    "lint:backend": "cd backend && npm run lint",
+    "lint:frontend": "cd frontend && npm run lint",
+    "lint:mobile": "cd mobile && npm run lint",
+    "lint:fix": "run-s lint:backend:fix lint:frontend:fix lint:mobile:fix",
+    "lint:backend:fix": "cd backend && npm run lint:fix",
+    "lint:frontend:fix": "cd frontend && npm run lint:fix",
+    "lint:mobile:fix": "cd mobile && npm run lint:fix",
+    
+    "format": "run-s format:backend format:frontend format:mobile",
+    "format:backend": "cd backend && npm run format",
+    "format:frontend": "cd frontend && npm run format",
+    "format:mobile": "cd mobile && npm run format",
+    
+    "docker": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "docker:build": "docker-compose build",
+    "docker:rebuild": "docker-compose up -d --build",
+    "docker:prod": "docker-compose -f docker-compose.prod.yml up -d",
+    "docker:prod:build": "docker-compose -f docker-compose.prod.yml build",
+    
+    "db:migrate": "cd backend && npm run migrate",
+    "db:migrate:undo": "cd backend && npm run migrate:undo",
+    "db:seed": "cd backend && npm run seed",
+    "db:seed:test": "cd backend && npm run seed:test",
+    "db:reset": "run-s db:migrate:undo db:migrate db:seed",
+    
+    "ci": "run-s lint test build",
+    "ci:full": "run-s clean install lint test test:e2e build",
+    
+    "clean": "run-s clean:backend clean:frontend clean:mobile clean:root",
+    "clean:backend": "cd backend && npm run clean",
+    "clean:frontend": "cd frontend && npm run clean",
+    "clean:mobile": "cd mobile && npm run clean",
+    "clean:root": "rimraf node_modules package-lock.json",
+    
+    "install": "run-s install:backend install:frontend install:mobile",
+    "install:backend": "cd backend && npm ci",
+    "install:frontend": "cd frontend && npm ci",
+    "install:mobile": "cd mobile && npm ci",
+    
+    "audit": "run-s audit:backend audit:frontend audit:mobile",
+    "audit:backend": "cd backend && npm audit",
+    "audit:frontend": "cd frontend && npm audit",
+    "audit:mobile": "cd mobile && npm audit",
+    "audit:fix": "run-s audit:backend:fix audit:frontend:fix audit:mobile:fix",
+    "audit:backend:fix": "cd backend && npm audit fix",
+    "audit:frontend:fix": "cd frontend && npm audit fix",
+    "audit:mobile:fix": "cd mobile && npm audit fix",
+    
+    "docs": "run-s docs:generate docs:serve",
+    "docs:generate": "cd backend && npm run docs:generate",
+    "docs:serve": "cd backend && npm run docs:serve",
+    
+    "prepare": "husky install",
+    "precommit": "lint-staged",
+    "commit": "git-cz",
+    
+    "release": "standard-version",
+    "release:major": "standard-version --release-as major",
+    "release:minor": "standard-version --release-as minor",
+    "release:patch": "standard-version --release-as patch",
+    
+    "health": "cd backend && npm run health",
+    "metrics": "cd backend && npm run metrics",
+    
+    "backup": "node scripts/backup.js",
+    "restore": "node scripts/restore.js",
+    
+    "monitor": "concurrently \"npm run monitor:backend\" \"npm run monitor:frontend\"",
+    "monitor:backend": "cd backend && npm run monitor",
+    "monitor:frontend": "cd frontend && npm run monitor",
+    
+    "storybook": "cd frontend && npm run storybook",
+    "storybook:build": "cd frontend && npm run storybook:build",
+    
+    "type-check": "run-s type-check:backend type-check:frontend",
+    "type-check:backend": "cd backend && npm run type-check",
+    "type-check:frontend": "cd frontend && npm run type-check",
+    
+    "preview": "cd frontend && npm run preview",
+    
+    "deploy": "run-s build docker:prod",
+    "deploy:staging": "npm run build && npm run docker:prod",
+    "deploy:production": "npm run build && npm run docker:prod",
+    
+    "benchmark": "cd backend && npm run benchmark",
+    "stress-test": "cd backend && npm run stress-test",
+    
+    "analyze": "run-s analyze:backend analyze:frontend",
+    "analyze:backend": "cd backend && npm run analyze",
+    "analyze:frontend": "cd frontend && npm run analyze",
+    
+    "security": "run-s security:backend security:frontend",
+    "security:backend": "cd backend && npm run security",
+    "security:frontend": "cd frontend && npm run security",
+    
+    "update": "run-s update:deps update:lock",
+    "update:deps": "npx npm-check-updates -u",
+    "update:lock": "npm install",
+    
+    "stats": "npx cloc . --exclude-dir=node_modules,dist,build,.next,.expo",
+    
+    "help": "echo 'Available commands:' && grep -E '^\\s*\"[a-z:-]+\"' package.json | sed 's/\"//g' | sed 's/,//g' | sort"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-org/pharma-b2b-platform.git"
+  },
+  "keywords": [
+    "pharmaceutical",
+    "b2b",
+    "marketplace",
+    "ethiopia",
+    "healthcare",
+    "supply-chain",
+    "blockchain",
+    "hyperledger",
+    "ai",
+    "machine-learning",
+    "react",
+    "nextjs",
+    "nodejs",
+    "express",
+    "postgresql",
+    "redis",
+    "kafka",
+    "docker",
+    "microservices",
+    "telebirr",
+    "webirr",
+    "efda",
+    "verification",
+    "qr-code",
+    "anti-counterfeit",
+    "pharmacy",
+    "drug-distribution"
+  ],
+  "author": "PharmaLine Technologies PLC <tech@pharmaline.et>",
+  "contributors": [
+    "Engineering Team <engineering@pharmaline.et>",
+    "Product Team <product@pharmaline.et>",
+    "Medical Advisors <medical@pharmaline.et>"
+  ],
+  "license": "Proprietary",
+  "bugs": {
+    "url": "https://github.com/your-org/pharma-b2b-platform/issues",
+    "email": "support@pharmaline.et"
+  },
+  "homepage": "https://pharmaline.et",
+  "funding": {
+    "type": "corporate",
+    "url": "https://pharmaline.et/invest"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0",
+    "docker": ">=24.0",
+    "docker-compose": ">=2.20"
+  },
+  "volta": {
+    "node": "20.11.0",
+    "npm": "10.2.4"
+  },
+  "packageManager": "npm@10.2.4",
+  "devDependencies": {
+    "@commitlint/cli": "^18.0.0",
+    "@commitlint/config-conventional": "^18.0.0",
+    "concurrently": "^8.2.2",
+    "cz-conventional-changelog": "^3.3.0",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.0.2",
+    "npm-run-all": "^4.1.5",
+    "rimraf": "^5.0.5",
+    "standard-version": "^9.5.0"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,html,css,scss,yml,yaml}": [
+      "prettier --write"
+    ],
+    "*.{graphql,gql}": [
+      "prettier --write"
+    ]
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/cz-conventional-changelog"
+    }
+  },
+  "release": {
+    "branches": [
+      "main",
+      {
+        "name": "develop",
+        "prerelease": "beta"
+      },
+      {
+        "name": "release/*",
+        "prerelease": "rc"
+      }
+    ],
+    "plugins": [
+      "@semantic-release/commit-analyzer",
+      "@semantic-release/release-notes-generator",
+      "@semantic-release/changelog",
+      "@semantic-release/npm",
+      "@semantic-release/git",
+      "@semantic-release/github"
+    ]
+  },
+  "dependencies": {},
+  "resolutions": {
+    "**/react": "18.2.0",
+    "**/react-dom": "18.2.0",
+    "**/typescript": "5.2.2"
+  },
+  "privateConfig": {
+    "projectType": "monorepo",
+    "supportedEnvironments": [
+      "development",
+      "staging",
+      "production"
+    ],
+    "supportedRegions": [
+      "ethiopia",
+      "east-africa",
+      "global"
+    ],
+    "compliance": [
+      "gdpr",
+      "hipaa",
+      "pci-dss",
+      "efda"
+    ],
+    "paymentGateways": [
+      "telebirr",
+      "webirr",
+      "bank-transfer",
+      "cash-on-delivery"
+    ],
+    "logisticsProviders": [
+      "ethiopost",
+      "dhl",
+      "fedex",
+      "local-couriers"
+    ],
+    "blockchainNetworks": [
+      "hyperledger-fabric",
+      "ethereum",
+      "polygon"
+    ],
+    "aiServices": [
+      "recommendations",
+      "price-prediction",
+      "demand-forecasting",
+      "fraud-detection"
+    ]
+  },
+  "files": [
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md",
+    "docker-compose.yml",
+    "docker-compose.prod.yml",
+    ".env.example",
+    "scripts/",
+    "docs/"
+  ],
+  "directories": {
+    "doc": "docs",
+    "test": "tests",
+    "script": "scripts",
+    "example": "examples",
+    "lib": "lib"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "restricted"
+  },
+  "optionalDependencies": {},
+  "peerDependencies": {},
+  "bundledDependencies": [],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "main": "index.js",
+  "bin": {
+    "pharmaline": "./scripts/cli.js"
+  },
+  "man": [
+    "./docs/man/pharmaline.1"
+  ],
+  "scripts-info": {
+    "dev": "Start all services in development mode",
+    "build": "Build all projects for production",
+    "test": "Run all test suites",
+    "lint": "Check code quality across all projects",
+    "docker": "Start all services using Docker Compose",
+    "db:migrate": "Run database migrations",
+    "ci": "Run CI pipeline locally (lint + test + build)",
+    "clean": "Clean all build artifacts and dependencies",
+    "audit": "Check for security vulnerabilities",
+    "docs": "Generate and serve API documentation",
+    "release": "Create a new release with version bump",
+    "health": "Check system health status",
+    "backup": "Create backup of data and configuration",
+    "deploy": "Build and deploy to production",
+    "analyze": "Analyze bundle sizes and dependencies",
+    "update": "Update dependencies to latest versions",
+    "stats": "Show code statistics (lines of code)",
+    "help": "Show all available commands"
+  }
+}

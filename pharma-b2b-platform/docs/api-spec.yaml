@@ -1,0 +1,3113 @@
+openapi: 3.1.0
+info:
+  title: PharmaLine B2B API
+  description: |
+    # PharmaLine B2B Pharmaceutical Marketplace API
+    
+    Secure, scalable API for connecting verified pharmaceutical suppliers and pharmacies in Ethiopia.
+    
+    ## Features
+    - **Verified Authentication**: Manual license verification for suppliers/pharmacies
+    - **QR Code Anti-Counterfeit**: Batch-level drug verification system
+    - **Escrow Payment System**: Secure Telebirr/WeBirr payment integration
+    - **Logistics Tracking**: Real-time shipment monitoring
+    - **Blockchain Provenance**: Hyperledger Fabric for drug traceability
+    - **AI Recommendations**: Smart drug suggestions for pharmacies
+    
+    ## Authentication
+    - Use JWT tokens for API access
+    - Include `Authorization: Bearer {token}` header
+    - Refresh tokens for extended sessions
+    
+    ## Rate Limiting
+    - 100 requests per 15 minutes per IP
+    - 5 authentication attempts per hour per IP
+    - 10 uploads per hour per user
+    
+    ## Error Codes
+    - `400` - Bad Request
+    - `401` - Unauthorized
+    - `403` - Forbidden
+    - `404` - Not Found
+    - `429` - Too Many Requests
+    - `500` - Internal Server Error
+    
+    ## Support
+    - API Documentation: https://api.pharmaline.et/docs
+    - Support Email: api-support@pharmaline.et
+    - Emergency: +251 11 123 4567
+    
+    ## Compliance
+    - GDPR Compliant
+    - HIPAA Compliant
+    - PCI DSS Compliant
+    - EFDA Approved
+    
+  version: 2.0.0
+  contact:
+    name: PharmaLine API Support
+    email: api-support@pharmaline.et
+    url: https://pharmaline.et/support
+  license:
+    name: Proprietary
+    url: https://pharmaline.et/license
+  termsOfService: https://pharmaline.et/terms
+  x-logo:
+    url: https://pharmaline.et/logo.png
+    altText: PharmaLine Logo
+
+servers:
+  - url: https://api.pharmaline.et/api/v1
+    description: Production server
+    variables:
+      environment:
+        default: production
+        enum: [production, staging, development]
+        description: Deployment environment
+  - url: https://api-staging.pharmaline.et/api/v1
+    description: Staging server
+  - url: http://localhost:5000/api/v1
+    description: Local development server
+
+externalDocs:
+  description: Complete API documentation
+  url: https://docs.pharmaline.et/api
+
+tags:
+  - name: Authentication
+    description: User registration, login, and token management
+    externalDocs:
+      description: Learn more about our authentication flow
+      url: https://docs.pharmaline.et/auth
+  - name: Users
+    description: User profile management and operations
+  - name: Pharmacies
+    description: Pharmacy registration, verification, and management
+  - name: Drugs
+    description: Drug catalog, search, and verification
+  - name: Orders
+    description: Order creation, management, and tracking
+  - name: Payments
+    description: Payment processing and transaction management
+  - name: Logistics
+    description: Shipment tracking and delivery management
+  - name: Verification
+    description: License verification and anti-counterfeit checks
+  - name: Analytics
+    description: Business intelligence and reporting
+  - name: Admin
+    description: Administrative operations (admin only)
+  - name: Blockchain
+    description: Drug provenance and blockchain operations
+  - name: AI/ML
+    description: AI-powered recommendations and predictions
+  - name: Notifications
+    description: Email, SMS, and push notifications
+  - name: Subscriptions
+    description: Subscription plans and billing
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: |
+        Check API health status and service availability.
+        Returns detailed information about connected services.
+      operationId: getHealth
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+          headers:
+            X-RateLimit-Limit:
+              schema:
+                type: integer
+                example: 100
+              description: Request limit per window
+            X-RateLimit-Remaining:
+              schema:
+                type: integer
+                example: 99
+              description: Remaining requests
+        '503':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      x-code-samples:
+        - lang: curl
+          source: |
+            curl -X GET https://api.pharmaline.et/api/v1/health
+        - lang: JavaScript
+          source: |
+            fetch('https://api.pharmaline.et/api/v1/health')
+              .then(response => response.json())
+              .then(data => console.log(data));
+
+  /metrics:
+    get:
+      tags:
+        - Health
+      summary: System metrics
+      description: |
+        Prometheus metrics endpoint for monitoring.
+        Requires admin privileges.
+      operationId: getMetrics
+      responses:
+        '200':
+          description: Metrics data
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: |
+                  # HELP http_requests_total Total HTTP requests
+                  # TYPE http_requests_total counter
+                  http_requests_total{method="GET",status="200"} 1234
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden (admin only)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register new user
+      description: |
+        Register a new user (pharmacy, supplier, courier, or regulator).
+        
+        ## Verification Process
+        1. User registers with business details
+        2. Uploads license documents
+        3. Admin manually verifies documents
+        4. EFDA API verification (optional)
+        5. Account activated
+        
+        ## Required Documents
+        - Business License
+        - TIN Certificate
+        - EFDA Registration (for pharmacies)
+        - Medical License (for suppliers)
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            examples:
+              pharmacy:
+                summary: Pharmacy registration
+                value:
+                  email: pharmacy@example.com
+                  password: SecurePass123!
+                  phone: "+251911123456"
+                  fullName: "Ethio Pharma PLC"
+                  role: "pharmacy"
+                  businessName: "Ethio Pharma Addis Ababa"
+                  licenseNumber: "PH-12345-2024"
+                  tinNumber: "0001234567"
+                  businessType: "pharmacy"
+                  region: "Addis Ababa"
+                  city: "Addis Ababa"
+                  subcity: "Bole"
+              supplier:
+                summary: Supplier registration
+                value:
+                  email: supplier@example.com
+                  password: SecurePass123!
+                  phone: "+251922334455"
+                  fullName: "MediSupply ET"
+                  role: "supplier"
+                  businessName: "MediSupply Pharmaceuticals"
+                  licenseNumber: "SUP-67890-2024"
+                  tinNumber: "0007654321"
+                  businessType: "wholesaler"
+                  region: "Oromia"
+                  city: "Adama"
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          headers:
+            X-Verification-Required:
+              schema:
+                type: boolean
+                example: true
+              description: Document verification required
+        '400':
+          description: Validation error or user exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Too many registration attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      x-code-samples:
+        - lang: curl
+          source: |
+            curl -X POST https://api.pharmaline.et/api/v1/auth/register \
+              -H "Content-Type: application/json" \
+              -d '{
+                "email": "pharmacy@example.com",
+                "password": "SecurePass123!",
+                "phone": "+251911123456",
+                "fullName": "Ethio Pharma PLC",
+                "role": "pharmacy",
+                "businessName": "Ethio Pharma Addis Ababa",
+                "licenseNumber": "PH-12345-2024",
+                "tinNumber": "0001234567",
+                "businessType": "pharmacy",
+                "region": "Addis Ababa",
+                "city": "Addis Ababa"
+              }'
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login user
+      description: |
+        Authenticate user and receive JWT tokens.
+        
+        ## Security Features
+        - Rate limiting (5 attempts/hour)
+        - IP-based tracking
+        - 2FA support (if enabled)
+        - Session management
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: pharmacy@example.com
+              password: SecurePass123!
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          headers:
+            X-2FA-Required:
+              schema:
+                type: boolean
+                example: false
+              description: Two-factor authentication required
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Account not verified or disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Too many login attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      x-throttling:
+        limit: 5
+        period: 3600
+
+  /auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh access token
+      description: |
+        Get new access token using refresh token.
+        Refresh tokens expire after 30 days.
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Invalid or expired refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+
+  /auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: Logout user
+      description: |
+        Invalidate refresh token and logout user.
+        Also clears session data.
+      operationId: logoutUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /auth/verify-email/{token}:
+    get:
+      tags:
+        - Authentication
+      summary: Verify email address
+      description: |
+        Verify user's email address using verification token.
+        Tokens expire after 24 hours.
+      operationId: verifyEmail
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Email verification token
+      responses:
+        '200':
+          description: Email verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+
+  /auth/forgot-password:
+    post:
+      tags:
+        - Authentication
+      summary: Request password reset
+      description: |
+        Send password reset link to user's email.
+        Link expires after 1 hour.
+      operationId: forgotPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '200':
+          description: Reset link sent if email exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '429':
+          description: Too many reset attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+
+  /auth/reset-password:
+    post:
+      tags:
+        - Authentication
+      summary: Reset password
+      description: |
+        Reset password using token from email.
+        Invalidates all existing sessions.
+      operationId: resetPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Password reset successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+
+  /auth/2fa/enable:
+    post:
+      tags:
+        - Authentication
+      summary: Enable two-factor authentication
+      description: |
+        Enable 2FA for user account.
+        Returns QR code for authenticator app.
+      operationId: enable2FA
+      responses:
+        '200':
+          description: 2FA enabled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TwoFactorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /auth/2fa/verify:
+    post:
+      tags:
+        - Authentication
+      summary: Verify 2FA code
+      description: |
+        Verify 2FA code during login.
+      operationId: verify2FA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Verify2FARequest'
+      responses:
+        '200':
+          description: 2FA verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid 2FA code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+
+  /me:
+    get:
+      tags:
+        - Users
+      summary: Get current user profile
+      description: |
+        Get authenticated user's profile information.
+        Includes pharmacy/supplier details if applicable.
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: User profile retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /me:
+    put:
+      tags:
+        - Users
+      summary: Update user profile
+      description: |
+        Update authenticated user's profile information.
+        Certain fields (email, role) cannot be changed.
+      operationId: updateUserProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /pharmacies:
+    get:
+      tags:
+        - Pharmacies
+      summary: List pharmacies
+      description: |
+        Get list of verified pharmacies with filtering.
+        
+        ## Filtering Options
+        - Region/city filtering
+        - Service-based filtering (24/7, insurance, etc.)
+        - Rating filtering
+        - Distance-based (requires coordinates)
+      operationId: getPharmacies
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: region
+          in: query
+          schema:
+            type: string
+            enum: &regions
+              - Addis Ababa
+              - Afar
+              - Amhara
+              - Benishangul-Gumuz
+              - Dire Dawa
+              - Gambela
+              - Harari
+              - Oromia
+              - Sidama
+              - Somali
+              - SNNPR
+              - Tigray
+          description: Filter by region
+        - name: city
+          in: query
+          schema:
+            type: string
+          description: Filter by city
+        - name: is24Hours
+          in: query
+          schema:
+            type: boolean
+          description: Filter 24/7 pharmacies
+        - name: minRating
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 5
+          description: Minimum rating (0-5)
+        - name: service
+          in: query
+          schema:
+            type: string
+            enum:
+              - prescription
+              - delivery
+              - consultation
+              - vaccination
+          description: Filter by service offered
+        - name: lat
+          in: query
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+          description: Latitude for distance filtering
+        - name: lng
+          in: query
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+          description: Longitude for distance filtering
+        - name: radius
+          in: query
+          schema:
+            type: number
+            minimum: 1
+            default: 10
+          description: Radius in kilometers
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+      responses:
+        '200':
+          description: Pharmacies retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPharmacies'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /pharmacies/{id}:
+    get:
+      tags:
+        - Pharmacies
+      summary: Get pharmacy details
+      description: |
+        Get detailed information about a specific pharmacy.
+        Includes reviews, services, and business hours.
+      operationId: getPharmacy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Pharmacy ID
+      responses:
+        '200':
+          description: Pharmacy details retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacyDetail'
+        '404':
+          description: Pharmacy not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /pharmacies/{id}/drugs:
+    get:
+      tags:
+        - Pharmacies
+        - Drugs
+      summary: Get pharmacy's drug inventory
+      description: |
+        Get drugs available at a specific pharmacy.
+        Only shows drugs from verified suppliers.
+      operationId: getPharmacyDrugs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Pharmacy ID
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: &categories
+              - antibiotic
+              - analgesic
+              - antihypertensive
+              - antidiabetic
+              - antidepressant
+              - vaccine
+              - vitamin
+              - antimalarial
+              - antiretroviral
+              - cancer_drug
+              - other
+          description: Filter by drug category
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by drug name
+      responses:
+        '200':
+          description: Pharmacy drugs retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDrugs'
+        '404':
+          description: Pharmacy not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /drugs:
+    get:
+      tags:
+        - Drugs
+      summary: Search drugs
+      description: |
+        Search and filter drugs from verified suppliers.
+        
+        ## Advanced Search
+        - Generic/brand name search
+        - Category filtering
+        - Price range filtering
+        - Expiry date filtering
+        - Prescription-only filtering
+        
+        ## Blockchain Verification
+        All drugs have blockchain provenance records.
+      operationId: searchDrugs
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by generic or brand name
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: *categories
+          description: Filter by drug category
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+          description: Minimum wholesale price
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+          description: Maximum wholesale price
+        - name: region
+          in: query
+          schema:
+            type: string
+            enum: *regions
+          description: Filter by supplier region
+        - name: prescriptionRequired
+          in: query
+          schema:
+            type: boolean
+          description: Filter prescription drugs
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum:
+              - price
+              - expiryDate
+              - rating
+              - createdAt
+            default: createdAt
+          description: Sort field
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+          description: Sort order
+      responses:
+        '200':
+          description: Drugs retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDrugs'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /drugs:
+    post:
+      tags:
+        - Drugs
+      summary: Add new drug (suppliers only)
+      description: |
+        Add a new drug to the catalog (suppliers only).
+        
+        ## Requirements
+        - Supplier account must be verified
+        - Batch number must be unique
+        - EFDA registration required
+        - QR code generated automatically
+        
+        ## Blockchain Registration
+        Drug information is registered on Hyperledger Fabric
+        for provenance tracking.
+      operationId: createDrug
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateDrugRequest'
+        description: Drug information and images
+      responses:
+        '201':
+          description: Drug created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DrugResponse'
+          headers:
+            X-Blockchain-TxId:
+              schema:
+                type: string
+              description: Blockchain transaction ID
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Supplier verification required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+      x-throttling:
+        limit: 10
+        period: 3600
+
+  /drugs/{id}:
+    get:
+      tags:
+        - Drugs
+      summary: Get drug details
+      description: |
+        Get detailed information about a specific drug.
+        Includes supplier information, reviews, and provenance data.
+      operationId: getDrug
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Drug ID
+      responses:
+        '200':
+          description: Drug details retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DrugDetail'
+        '404':
+          description: Drug not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /drugs/{id}:
+    put:
+      tags:
+        - Drugs
+      summary: Update drug (owner/admin only)
+      description: |
+        Update drug information (only owner or admin).
+        Price updates are logged for audit.
+      operationId: updateDrug
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Drug ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDrugRequest'
+      responses:
+        '200':
+          description: Drug updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DrugResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not owner or admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Drug not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /drugs/{id}:
+    delete:
+      tags:
+        - Drugs
+      summary: Delete drug (owner/admin only)
+      description: |
+        Soft delete drug (only owner or admin).
+        Drug is marked as inactive but records are preserved.
+      operationId: deleteDrug
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Drug ID
+      responses:
+        '200':
+          description: Drug deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not owner or admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Drug not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /drugs/verify/qr:
+    post:
+      tags:
+        - Drugs
+        - Verification
+      summary: Verify drug using QR code
+      description: |
+        Verify drug authenticity using QR code scan.
+        
+        ## Verification Process
+        1. Scan QR code to get batch number
+        2. Check database for drug details
+        3. Verify on blockchain for provenance
+        4. Check expiry date
+        5. Return verification results
+        
+        ## Anti-Counterfeit Features
+        - Blockchain verification
+        - Multiple scan detection
+        - Expiry alerts
+        - Recall notifications
+      operationId: verifyDrugQR
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyQRRequest'
+      responses:
+        '200':
+          description: Verification results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationResponse'
+        '400':
+          description: Invalid QR code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Drug not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /drugs/{id}/provenance:
+    get:
+      tags:
+        - Drugs
+        - Blockchain
+      summary: Get drug provenance history
+      description: |
+        Get complete provenance history from blockchain.
+        Shows manufacturing, distribution, and ownership chain.
+      operationId: getDrugProvenance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Drug ID
+      responses:
+        '200':
+          description: Provenance history retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvenanceResponse'
+        '404':
+          description: Drug not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /orders:
+    get:
+      tags:
+        - Orders
+      summary: Get user's orders
+      description: |
+        Get authenticated user's order history.
+        Pharmacies see their purchases, suppliers see their sales.
+      operationId: getOrders
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: &orderStatuses
+              - pending
+              - confirmed
+              - processing
+              - ready_for_shipment
+              - shipped
+              - in_transit
+              - out_for_delivery
+              - delivered
+              - cancelled
+              - refunded
+          description: Filter by order status
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter orders from date (YYYY-MM-DD)
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter orders to date (YYYY-MM-DD)
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+      responses:
+        '200':
+          description: Orders retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrders'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /orders:
+    post:
+      tags:
+        - Orders
+      summary: Create new order
+      description: |
+        Create a new order from cart items.
+        
+        ## Order Flow
+        1. Validate cart items
+        2. Calculate totals (with tax/shipping)
+        3. Reserve inventory
+        4. Create order record
+        5. Initiate payment
+        
+        ## Escrow System
+        Payments are held in escrow until delivery confirmation.
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Order created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+          headers:
+            X-Payment-Required:
+              schema:
+                type: boolean
+                example: true
+              description: Payment required to process order
+        '400':
+          description: Validation error or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /orders/{id}:
+    get:
+      tags:
+        - Orders
+      summary: Get order details
+      description: |
+        Get detailed information about a specific order.
+        Includes items, timeline, and tracking information.
+      operationId: getOrder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Order ID
+      responses:
+        '200':
+          description: Order details retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized to view this order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /orders/{id}/cancel:
+    post:
+      tags:
+        - Orders
+      summary: Cancel order
+      description: |
+        Cancel an order (if allowed).
+        Only pending or confirmed orders can be cancelled.
+        May incur cancellation fees.
+      operationId: cancelOrder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Order ID
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+      responses:
+        '200':
+          description: Order cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Cannot cancel order in current status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized to cancel this order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /orders/{id}/track:
+    get:
+      tags:
+        - Orders
+        - Logistics
+      summary: Track order shipment
+      description: |
+        Get real-time tracking information for order.
+        Integrates with multiple logistics providers.
+      operationId: trackOrder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Order ID
+      responses:
+        '200':
+          description: Tracking information retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingResponse'
+        '404':
+          description: Order not found or no tracking available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /payments/telebirr:
+    post:
+      tags:
+        - Payments
+      summary: Initiate Telebirr payment
+      description: |
+        Initiate payment via Telebirr.
+        Returns payment URL for mobile app or USSD code.
+        
+        ## Payment Flow
+        1. User initiates payment
+        2. Generate Telebirr transaction
+        3. Redirect to Telebirr app/USSD
+        4. Handle callback for confirmation
+        5. Release escrow upon delivery
+      operationId: initiateTelebirrPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelebirrPaymentRequest'
+      responses:
+        '200':
+          description: Payment initiated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelebirrPaymentResponse'
+        '400':
+          description: Invalid payment request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /payments/webirr:
+    post:
+      tags:
+        - Payments
+      summary: Initiate WeBirr payment
+      description: |
+        Initiate payment via WeBirr.
+        Returns payment bill for bank transfer.
+      operationId: initiateWebirrPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebirrPaymentRequest'
+      responses:
+        '200':
+          description: Payment bill generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebirrPaymentResponse'
+        '400':
+          description: Invalid payment request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /payments/{id}/status:
+    get:
+      tags:
+        - Payments
+      summary: Check payment status
+      description: |
+        Check status of a payment transaction.
+        Includes gateway response and callback data.
+      operationId: getPaymentStatus
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Payment ID
+      responses:
+        '200':
+          description: Payment status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentStatusResponse'
+        '404':
+          description: Payment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /payments/callback/telebirr:
+    post:
+      tags:
+        - Payments
+      summary: Telebirr payment callback
+      description: |
+        Callback endpoint for Telebirr payment notifications.
+        This is called by Telebirr when payment is completed.
+      operationId: telebirrCallback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelebirrCallback'
+      responses:
+        '200':
+          description: Callback processed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallbackResponse'
+        '400':
+          description: Invalid callback data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - apiKey: []
+
+  /verify/documents:
+    post:
+      tags:
+        - Verification
+      summary: Upload verification documents
+      description: |
+        Upload documents for account verification.
+        Required for pharmacy/supplier verification.
+        
+        ## Accepted Documents
+        - Business License (PDF/Image)
+        - TIN Certificate (PDF/Image)
+        - EFDA Registration (PDF/Image)
+        - Medical License (PDF/Image)
+        - ID Document (Image)
+      operationId: uploadVerificationDocuments
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadDocumentsRequest'
+      responses:
+        '200':
+          description: Documents uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadResponse'
+        '400':
+          description: Invalid documents or format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /verify/efda/{licenseNumber}:
+    get:
+      tags:
+        - Verification
+      summary: Verify with EFDA API
+      description: |
+        Verify pharmacy/supplier license with EFDA API.
+        Real-time verification against government database.
+      operationId: verifyEFDA
+      parameters:
+        - name: licenseNumber
+          in: path
+          required: true
+          schema:
+            type: string
+          description: License number to verify
+      responses:
+        '200':
+          description: EFDA verification results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EFDAVerificationResponse'
+        '400':
+          description: Invalid license number
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: EFDA API unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /analytics/dashboard:
+    get:
+      tags:
+        - Analytics
+      summary: Get analytics dashboard
+      description: |
+        Get business analytics and insights.
+        Different data for pharmacies, suppliers, and admins.
+      operationId: getAnalyticsDashboard
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum:
+              - today
+              - week
+              - month
+              - quarter
+              - year
+              - custom
+            default: month
+          description: Time period for analytics
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Custom start date (YYYY-MM-DD)
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Custom end date (YYYY-MM-DD)
+      responses:
+        '200':
+          description: Analytics data retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /analytics/reports/sales:
+    get:
+      tags:
+        - Analytics
+      summary: Generate sales report
+      description: |
+        Generate detailed sales report (CSV/PDF).
+        Includes filters and custom date ranges.
+      operationId: generateSalesReport
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum:
+              - json
+              - csv
+              - pdf
+            default: json
+          description: Report format
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: Report start date (YYYY-MM-DD)
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: Report end date (YYYY-MM-DD)
+        - name: includeDetails
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: Include order details
+      responses:
+        '200':
+          description: Report generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportResponse'
+            text/csv:
+              schema:
+                type: string
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /ai/recommendations:
+    get:
+      tags:
+        - AI/ML
+      summary: Get AI recommendations
+      description: |
+        Get AI-powered drug recommendations for pharmacy.
+        Based on purchase history, trends, and similar pharmacies.
+      operationId: getAIRecommendations
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+          description: Number of recommendations
+        - name: includeTrending
+          in: query
+          schema:
+            type: boolean
+            default: true
+          description: Include trending drugs
+        - name: includeSimilar
+          in: query
+          schema:
+            type: boolean
+            default: true
+          description: Include drugs from similar pharmacies
+      responses:
+        '200':
+          description: Recommendations retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationsResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /notifications:
+    get:
+      tags:
+        - Notifications
+      summary: Get user notifications
+      description: |
+        Get user's notifications (unread and read).
+        Supports pagination and filtering.
+      operationId: getNotifications
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: Show only unread notifications
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum:
+              - order
+              - payment
+              - verification
+              - system
+              - promotion
+          description: Filter by notification type
+      responses:
+        '200':
+          description: Notifications retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotifications'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /notifications/{id}/read:
+    post:
+      tags:
+        - Notifications
+      summary: Mark notification as read
+      description: |
+        Mark a specific notification as read.
+      operationId: markNotificationRead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Notification ID
+      responses:
+        '200':
+          description: Notification marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '404':
+          description: Notification not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /notifications/read-all:
+    post:
+      tags:
+        - Notifications
+      summary: Mark all notifications as read
+      description: |
+        Mark all user notifications as read.
+      operationId: markAllNotificationsRead
+      responses:
+        '200':
+          description: All notifications marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  # Admin Endpoints (only for admin users)
+  /admin/users:
+    get:
+      tags:
+        - Admin
+      summary: List all users (admin only)
+      description: |
+        Get list of all users with filtering (admin only).
+        Includes pagination and search.
+      operationId: adminGetUsers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum:
+              - pharmacy
+              - supplier
+              - admin
+              - courier
+              - regulator
+          description: Filter by user role
+        - name: verificationStatus
+          in: query
+          schema:
+            type: string
+            enum:
+              - pending
+              - approved
+              - rejected
+              - needs_review
+          description: Filter by verification status
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by email or name
+      responses:
+        '200':
+          description: Users retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUsers'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /admin/users/{id}/verify:
+    post:
+      tags:
+        - Admin
+        - Verification
+      summary: Verify user account (admin only)
+      description: |
+        Verify or reject user account (admin only).
+        Sends notification to user about verification status.
+      operationId: adminVerifyUser
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: User ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVerificationRequest'
+      responses:
+        '200':
+          description: User verification updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /admin/audit-logs:
+    get:
+      tags:
+        - Admin
+      summary: Get audit logs (admin only)
+      description: |
+        Get system audit logs (admin only).
+        Tracks all critical system actions.
+      operationId: getAuditLogs
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: action
+          in: query
+          schema:
+            type: string
+            enum:
+              - login
+              - logout
+              - create
+              - update
+              - delete
+              - payment
+              - verification
+          description: Filter by action type
+        - name: userId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filter by user ID
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Filter logs from date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Filter logs to date
+      responses:
+        '200':
+          description: Audit logs retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditLogs'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token obtained from login endpoint.
+        Include as: `Authorization: Bearer <token>`
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key for external services (payment gateways)
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      description: Page number for pagination
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      description: Number of items per page
+    SortBy:
+      name: sortBy
+      in: query
+      schema:
+        type: string
+        default: createdAt
+      description: Field to sort by
+    SortOrder:
+      name: sortOrder
+      in: query
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: desc
+      description: Sort order (ascending or descending)
+
+  schemas:
+    # Health & System
+    HealthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "All systems operational"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+        uptime:
+          type: number
+          format: float
+          example: 86400.5
+        services:
+          type: object
+          properties:
+            database:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [healthy, degraded, down]
+                  example: healthy
+                latency:
+                  type: number
+                  example: 12.5
+            redis:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: healthy
+                memory:
+                  type: object
+                  properties:
+                    used:
+                      type: number
+                      example: 256
+                    total:
+                      type: number
+                      example: 1024
+            kafka:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: healthy
+                brokers:
+                  type: array
+                  items:
+                    type: string
+                  example: ["broker1:9092", "broker2:9092"]
+            blockchain:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: healthy
+                network:
+                  type: string
+                  example: "hyperledger-fabric"
+                channel:
+                  type: string
+                  example: "pharmaline-channel"
+      required:
+        - success
+        - message
+        - timestamp
+        - services
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "An error occurred"
+        code:
+          type: string
+          example: "VALIDATION_ERROR"
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                example: "email"
+              message:
+                type: string
+                example: "Invalid email format"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+        requestId:
+          type: string
+          example: "req_123456789"
+      required:
+        - success
+        - message
+        - timestamp
+
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            code:
+              type: string
+              example: "VALIDATION_ERROR"
+            errors:
+              type: array
+              items:
+                $ref: '#/components/schemas/ValidationErrorItem'
+
+    ValidationErrorItem:
+      type: object
+      properties:
+        field:
+          type: string
+          example: "email"
+        message:
+          type: string
+          example: "Invalid email format"
+        code:
+          type: string
+          example: "invalid_email"
+        value:
+          type: string
+          example: "invalid-email"
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Operation completed successfully"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+      required:
+        - success
+        - message
+
+    # Authentication
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - phone
+        - fullName
+        - role
+      properties:
+        email:
+          type: string
+          format: email
+          example: "pharmacy@example.com"
+          description: User email address
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 100
+          example: "SecurePass123!"
+          description: Password (8+ characters, mix of letters, numbers, symbols)
+        phone:
+          type: string
+          pattern: "^\\+251[0-9]{9}$"
+          example: "+251911123456"
+          description: Ethiopian phone number (+251 followed by 9 digits)
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: "Ethio Pharma PLC"
+          description: Full name or business name
+        role:
+          type: string
+          enum:
+            - pharmacy
+            - supplier
+            - courier
+            - regulator
+          example: "pharmacy"
+          description: User role
+        businessName:
+          type: string
+          example: "Ethio Pharma Addis Ababa"
+          description: Business name (required for pharmacy/supplier)
+        licenseNumber:
+          type: string
+          example: "PH-12345-2024"
+          description: Business license number (required for pharmacy/supplier)
+        tinNumber:
+          type: string
+          example: "0001234567"
+          description: Tax Identification Number (required for pharmacy/supplier)
+        businessType:
+          type: string
+          enum:
+            - pharmacy
+            - drug_store
+            - wholesaler
+            - hospital_pharmacy
+          example: "pharmacy"
+          description: Type of business (required for pharmacy)
+        region:
+          type: string
+          enum: *regions
+          example: "Addis Ababa"
+          description: Business region (required for pharmacy)
+        city:
+          type: string
+          example: "Addis Ababa"
+          description: Business city (required for pharmacy)
+        subcity:
+          type: string
+          example: "Bole"
+          description: Business subcity
+        woreda:
+          type: string
+          example: "03"
+          description: Woreda/Kebele
+        additionalPhones:
+          type: array
+          items:
+            type: string
+          example: ["+251922334455", "+251933445566"]
+          description: Additional contact numbers
+        website:
+          type: string
+          format: uri
+          example: "https://ethiopharma.et"
+          description: Business website
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: "pharmacy@example.com"
+        password:
+          type: string
+          format: password
+          example: "SecurePass123!"
+        twoFactorCode:
+          type: string
+          example: "123456"
+          description: 2FA code (if 2FA is enabled)
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Login successful"
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+            token:
+              type: string
+              example: "eyJhbGciOiJIUzI1NiIs..."
+              description: JWT access token (valid for 7 days)
+            refreshToken:
+              type: string
+              example: "abc123def456..."
+              description: Refresh token (valid for 30 days)
+            expiresIn:
+              type: integer
+              example: 604800
+              description: Token expiration in seconds
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+      required:
+        - success
+        - message
+        - data
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        email:
+          type: string
+          format: email
+          example: "pharmacy@example.com"
+        phone:
+          type: string
+          example: "+251911123456"
+        fullName:
+          type: string
+          example: "Ethio Pharma PLC"
+        role:
+          type: string
+          example: "pharmacy"
+        isVerified:
+          type: boolean
+          example: true
+        verificationStatus:
+          type: string
+          example: "approved"
+        profileImage:
+          type: string
+          format: uri
+          example: "https://storage.pharmaline.et/profiles/user-123.jpg"
+        isActive:
+          type: boolean
+          example: true
+        subscriptionStatus:
+          type: string
+          example: "premium"
+        subscriptionExpiresAt:
+          type: string
+          format: date-time
+          example: "2024-12-31T23:59:59Z"
+        twoFactorEnabled:
+          type: boolean
+          example: false
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+        pharmacy:
+          $ref: '#/components/schemas/Pharmacy'
+      required:
+        - id
+        - email
+        - phone
+        - fullName
+        - role
+        - isVerified
+
+    # Continue with remaining schemas...
+    # (Due to length constraints, showing key schemas only)
+
+    Pharmacy:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        businessName:
+          type: string
+          example: "Ethio Pharma Addis Ababa"
+        licenseNumber:
+          type: string
+          example: "PH-12345-2024"
+        region:
+          type: string
+          example: "Addis Ababa"
+        city:
+          type: string
+          example: "Addis Ababa"
+        subcity:
+          type: string
+          example: "Bole"
+        phone:
+          type: string
+          example: "+251911123456"
+        rating:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 5
+          example: 4.5
+        totalReviews:
+          type: integer
+          example: 120
+        is24Hours:
+          type: boolean
+          example: true
+        acceptsInsurance:
+          type: boolean
+          example: true
+        verifiedByEFDA:
+          type: boolean
+          example: true
+        logo:
+          type: string
+          format: uri
+          example: "https://storage.pharmaline.et/logos/ethio-pharma.png"
+        isActive:
+          type: boolean
+          example: true
+        totalOrders:
+          type: integer
+          example: 500
+        totalSpent:
+          type: number
+          format: float
+          example: 2500000.50
+
+    Drug:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        genericName:
+          type: string
+          example: "Paracetamol"
+        brandName:
+          type: string
+          example: "Panadol"
+        dosageForm:
+          type: string
+          example: "tablet"
+        strength:
+          type: string
+          example: "500mg"
+        packageSize:
+          type: string
+          example: "100 tablets"
+        batchNumber:
+          type: string
+          example: "BATCH-2024-001"
+        manufacturingDate:
+          type: string
+          format: date
+          example: "2024-01-01"
+        expiryDate:
+          type: string
+          format: date
+          example: "2025-12-31"
+        manufacturer:
+          type: string
+          example: "GSK Ethiopia"
+        countryOfOrigin:
+          type: string
+          example: "Ethiopia"
+        registrationNumber:
+          type: string
+          example: "ET-MED-2024-12345"
+        efdaApproved:
+          type: boolean
+          example: true
+        category:
+          type: string
+          example: "analgesic"
+        prescriptionRequired:
+          type: boolean
+          example: false
+        coldChainRequired:
+          type: boolean
+          example: false
+        wholesalePrice:
+          type: number
+          format: float
+          example: 150.75
+        retailPrice:
+          type: number
+          format: float
+          example: 250.50
+        quantityAvailable:
+          type: integer
+          example: 1000
+        minimumOrderQuantity:
+          type: integer
+          example: 10
+        qrCode:
+          type: string
+          format: uri
+          example: "https://api.pharmaline.et/qr/BATCH-2024-001"
+        images:
+          type: array
+          items:
+            type: string
+            format: uri
+          example: ["https://storage.pharmaline.et/drugs/panadol-1.jpg"]
+        description:
+          type: string
+          example: "Pain reliever and fever reducer"
+        isActive:
+          type: boolean
+          example: true
+        isFeatured:
+          type: boolean
+          example: false
+        totalSold:
+          type: integer
+          example: 5000
+        averageRating:
+          type: number
+          format: float
+          example: 4.7
+        totalReviews:
+          type: integer
+          example: 250
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+        supplier:
+          $ref: '#/components/schemas/SupplierInfo'
+
+    SupplierInfo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        businessName:
+          type: string
+          example: "MediSupply Pharmaceuticals"
+        rating:
+          type: number
+          format: float
+          example: 4.8
+        totalOrders:
+          type: integer
+          example: 1200
+        region:
+          type: string
+          example: "Oromia"
+        city:
+          type: string
+          example: "Adama"
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        orderNumber:
+          type: string
+          example: "ORD-2024-00123"
+        status:
+          type: string
+          example: "processing"
+        subtotal:
+          type: number
+          format: float
+          example: 15075.00
+        shippingFee:
+          type: number
+          format: float
+          example: 250.00
+        taxAmount:
+          type: number
+          format: float
+          example: 2261.25
+        discountAmount:
+          type: number
+          format: float
+          example: 500.00
+        totalAmount:
+          type: number
+          format: float
+          example: 17086.25
+        currency:
+          type: string
+          example: "ETB"
+        paymentMethod:
+          type: string
+          example: "telebirr"
+        paymentStatus:
+          type: string
+          example: "completed"
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        shippingAddress:
+          $ref: '#/components/schemas/Address'
+        estimatedDeliveryDate:
+          type: string
+          format: date
+          example: "2024-01-10"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+        pharmacy:
+          $ref: '#/components/schemas/PharmacyInfo'
+        supplier:
+          $ref: '#/components/schemas/SupplierInfo'
+
+    # Pagination schemas
+    PaginatedResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: {}
+        pagination:
+          type: object
+          properties:
+            total:
+              type: integer
+              example: 100
+            page:
+              type: integer
+              example: 1
+            limit:
+              type: integer
+              example: 20
+            totalPages:
+              type: integer
+              example: 5
+            hasNextPage:
+              type: boolean
+              example: true
+            hasPrevPage:
+              type: boolean
+              example: false
+
+    PaginatedDrugs:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Drug'
+
+    PaginatedOrders:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Order'
+
+    PaginatedPharmacies:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Pharmacy'
+
+    # Payment schemas
+    TelebirrPaymentRequest:
+      type: object
+      required:
+        - orderId
+        - amount
+      properties:
+        orderId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        amount:
+          type: number
+          format: float
+          example: 17086.25
+        phone:
+          type: string
+          example: "+251911123456"
+          description: Phone number for USSD payment
+        callbackUrl:
+          type: string
+          format: uri
+          example: "https://api.pharmaline.et/payments/callback/telebirr"
+
+    TelebirrPaymentResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Payment initiated successfully"
+        data:
+          type: object
+          properties:
+            paymentId:
+              type: string
+              format: uuid
+              example: "123e4567-e89b-12d3-a456-426614174000"
+            transactionId:
+              type: string
+              example: "TXN-2024-00123"
+            paymentUrl:
+              type: string
+              format: uri
+              example: "telebirr://payment/TXN-2024-00123"
+            ussdCode:
+              type: string
+              example: "*806*1*1234567890#"
+            qrCode:
+              type: string
+              format: uri
+              example: "https://api.telebirr.et/qr/TXN-2024-00123"
+            expiresAt:
+              type: string
+              format: date-time
+              example: "2024-01-01T12:15:00Z"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+
+    # Verification schemas
+    VerificationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Drug verified successfully"
+        data:
+          type: object
+          properties:
+            verified:
+              type: boolean
+              example: true
+            drug:
+              $ref: '#/components/schemas/Drug'
+            blockchainVerified:
+              type: boolean
+              example: true
+            blockchainTxId:
+              type: string
+              example: "txn_1234567890abcdef"
+            isExpired:
+              type: boolean
+              example: false
+            daysToExpiry:
+              type: integer
+              example: 365
+            scanCount:
+              type: integer
+              example: 15
+            previousScans:
+              type: array
+              items:
+                type: object
+                properties:
+                  scannedAt:
+                    type: string
+                    format: date-time
+                  scannedBy:
+                    type: string
+            recallNotice:
+              type: boolean
+              example: false
+            recallDetails:
+              type: string
+              example: ""
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+
+    # Analytics schemas
+    AnalyticsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Analytics data retrieved"
+        data:
+          type: object
+          properties:
+            period:
+              type: string
+              example: "month"
+            totalRevenue:
+              type: number
+              format: float
+              example: 2500000.50
+            totalOrders:
+              type: integer
+              example: 150
+            averageOrderValue:
+              type: number
+              format: float
+              example: 16666.67
+            topDrugs:
+              type: array
+              items:
+                $ref: '#/components/schemas/TopDrug'
+            revenueByDay:
+              type: array
+              items:
+                $ref: '#/components/schemas/RevenueByDay'
+            customerMetrics:
+              type: object
+              properties:
+                newCustomers:
+                  type: integer
+                  example: 25
+                returningCustomers:
+                  type: integer
+                  example: 75
+                retentionRate:
+                  type: number
+                  format: float
+                  example: 85.5
+            inventoryAlerts:
+              type: array
+              items:
+                $ref: '#/components/schemas/InventoryAlert'
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+
+    # AI/ML schemas
+    RecommendationsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Recommendations generated"
+        data:
+          type: object
+          properties:
+            recommendations:
+              type: array
+              items:
+                $ref: '#/components/schemas/DrugRecommendation'
+            basedOn:
+              type: object
+              properties:
+                purchaseHistory:
+                  type: integer
+                  example: 50
+                similarPharmacies:
+                  type: integer
+                  example: 5
+                trendingDrugs:
+                  type: boolean
+                  example: true
+            confidenceScore:
+              type: number
+              format: float
+              minimum: 0
+              maximum: 1
+              example: 0.85
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-01T12:00:00Z"
+
+    DrugRecommendation:
+      type: object
+      properties:
+        drug:
+          $ref: '#/components/schemas/Drug'
+        reason:
+          type: string
+          example: "Frequently purchased by similar pharmacies"
+        confidence:
+          type: number
+          format: float
+          example: 0.92
+        expectedDemand:
+          type: integer
+          example: 100
+        profitMargin:
+          type: number
+          format: float
+          example: 35.5
+
+x-tagGroups:
+  - name: Core API
+    tags:
+      - Authentication
+      - Users
+      - Pharmacies
+      - Drugs
+      - Orders
+      - Payments
+  - name: Advanced Features
+    tags:
+      - Verification
+      - Analytics
+      - Blockchain
+      - AI/ML
+      - Notifications
+  - name: Administration
+    tags:
+      - Admin
+  - name: System
+    tags:
+      - Health
+
+x-links:
+  UserRegistration:
+    operationId: registerUser
+    description: After registration, verify email and upload documents
+  UserLogin:
+    operationId: loginUser
+    description: After login, access protected endpoints
+  CreateOrder:
+    operationId: createOrder
+    description: After creating order, initiate payment
+  VerifyDrug:
+    operationId: verifyDrugQR
+    description: Verify drug authenticity using QR code
+
+x-webhooks:
+  orderStatusChanged:
+    description: Sent when order status changes
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              orderId:
+                type: string
+                format: uuid
+              status:
+                type: string
+              timestamp:
+                type: string
+                format: date-time
+    externalDocs:
+      description: Webhook documentation
+      url: https://docs.pharmaline.et/webhooks
+
+  paymentCompleted:
+    description: Sent when payment is completed
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              paymentId:
+                type: string
+                format: uuid
+              status:
+                type: string
+              amount:
+                type: number
+              timestamp:
+                type: string
+                format: date-time

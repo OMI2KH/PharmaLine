@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info:
+  title: PharmaLine API
+  version: 1.0.0
+paths:
+  /api/v1/auth/register:
+    post:
+      summary: Register a user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                password: { type: string }
+                role: { type: string, enum: [supplier, pharmacy] }
+      responses:
+        '201': { description: User registered }
+  /api/v1/auth/login:
+    post:
+      summary: Login user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: JWT token returned }
+  /api/v1/pharmacy/approve/{id}:
+    post:
+      summary: Approve pharmacy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Pharmacy approved }
+  /api/v1/drugs:
+    post:
+      summary: Add drug
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                batch_no: { type: string }
+                expiry: { type: string, format: date }
+                moq: { type: integer }
+                price: { type: number }
+      responses:
+        '201': { description: Drug added }
+    get:
+      summary: Search drugs
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: List of drugs }

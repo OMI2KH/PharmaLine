@@ -1,0 +1,401 @@
+We follow Conventional Commits:
+text
+
+<type>(<scope>): <description>
+
+[optional body]
+
+[optional footer(s)]
+
+Types:
+
+    feat: New feature
+
+    fix: Bug fix
+
+    docs: Documentation
+
+    style: Code style changes
+
+    refactor: Code refactoring
+
+    perf: Performance improvements
+
+    test: Adding or updating tests
+
+    build: Build system changes
+
+    ci: CI configuration changes
+
+    chore: Other changes
+
+    revert: Revert a previous commit
+
+    security: Security improvements
+
+    wip: Work in progress
+
+Examples:
+bash
+
+git commit -m "feat(auth): add two-factor authentication"
+git commit -m "fix(payments): resolve Telebirr callback issue"
+git commit -m "docs(api): update endpoint documentation"
+
+Pull Request Process
+
+    Create a Pull Request from your feature branch to develop
+
+    Ensure all tests pass: npm test
+
+    Update documentation if needed
+
+    Follow the PR template provided
+
+    Get approvals from at least 2 maintainers
+
+    Squash commits before merging
+
+    Delete the branch after merge
+
+PR Template
+markdown
+
+## Description
+Brief description of the changes
+
+## Type of Change
+- [ ] Bug fix
+- [ ] New feature
+- [ ] Breaking change
+- [ ] Documentation update
+- [ ] Other (please describe)
+
+## Testing
+- [ ] Unit tests added/updated
+- [ ] Integration tests added/updated
+- [ ] E2E tests added/updated
+- [ ] Manual testing performed
+
+## Checklist
+- [ ] Code follows project style guidelines
+- [ ] Self-review completed
+- [ ] Documentation updated
+- [ ] Tests added/updated
+- [ ] No new warnings
+- [ ] Breaking changes documented
+
+## Screenshots (if applicable)
+
+## Related Issues
+Closes #123
+
+Coding Standards
+Backend (Node.js)
+
+    Use ES6+ syntax
+
+    Follow Airbnb JavaScript Style Guide
+
+    Use async/await for asynchronous code
+
+    Add JSDoc comments for public APIs
+
+    Write unit tests with Jest
+
+Frontend (React/Next.js)
+
+    Use functional components with hooks
+
+    Follow React best practices
+
+    Use TypeScript for type safety
+
+    Implement responsive design
+
+    Write tests with React Testing Library
+
+Mobile (React Native)
+
+    Follow React Native best practices
+
+    Use Expo where possible
+
+    Implement platform-specific features
+
+    Test on both iOS and Android
+
+Database
+
+    Use migrations for schema changes
+
+    Add indexes for performance
+
+    Write raw SQL for complex queries
+
+    Use transactions for data integrity
+
+Security
+
+    Validate all user input
+
+    Sanitize database queries
+
+    Use parameterized queries
+
+    Implement proper authentication
+
+    Follow OWASP guidelines
+
+Testing
+Test Structure
+text
+
+tests/
+├── unit/           # Unit tests
+├── integration/    # Integration tests
+└── e2e/           # End-to-end tests
+
+Running Tests
+bash
+
+# All tests
+npm test
+
+# Backend tests
+npm run test:backend
+
+# Frontend tests
+npm run test:frontend
+
+# Mobile tests
+npm run test:mobile
+
+# E2E tests
+npm run test:e2e
+
+# With coverage
+npm run test:coverage
+
+# Watch mode
+npm run test:watch
+
+Writing Tests
+
+    Each test should be independent
+
+    Mock external dependencies
+
+    Use meaningful test names
+
+    Test edge cases
+
+    Keep tests fast and reliable
+
+Documentation
+Documentation Types
+
+    API Documentation - OpenAPI/Swagger specs
+
+    Architecture Documentation - System design docs
+
+    User Documentation - Guides and tutorials
+
+    Developer Documentation - Setup and contribution guides
+
+    Deployment Documentation - Production setup guides
+
+Updating Documentation
+bash
+
+# Generate API docs
+npm run docs:generate
+
+# Serve docs locally
+npm run docs:serve
+
+Performance Guidelines
+Backend Performance
+
+    Use connection pooling
+
+    Implement caching with Redis
+
+    Optimize database queries
+
+    Use pagination for large datasets
+
+    Implement rate limiting
+
+Frontend Performance
+
+    Code splitting
+
+    Lazy loading
+
+    Image optimization
+
+    Minimize bundle size
+
+    Use CDN for static assets
+
+Mobile Performance
+
+    Optimize images
+
+    Minimize re-renders
+
+    Use native modules wisely
+
+    Implement offline support
+
+    Battery optimization
+
+Security Guidelines
+Critical Areas
+
+    Authentication & Authorization
+
+        JWT with proper expiration
+
+        Role-based access control
+
+        Two-factor authentication
+
+        Session management
+
+    Data Protection
+
+        Encrypt sensitive data
+
+        Secure API endpoints
+
+        Input validation
+
+        Output encoding
+
+    Infrastructure Security
+
+        Regular updates
+
+        Security scanning
+
+        Access controls
+
+        Monitoring and alerting
+
+Security Testing
+bash
+
+# Run security audit
+npm run audit
+
+# Dependency checking
+npm audit fix
+
+# Code scanning
+npm run security
+
+Release Process
+Versioning
+
+We follow Semantic Versioning:
+
+    MAJOR - Breaking changes
+
+    MINOR - New features (backwards compatible)
+
+    PATCH - Bug fixes (backwards compatible)
+
+Release Steps
+
+    Create release branch: git checkout -b release/v2.0.0
+
+    Update version: npm run release
+
+    Update changelog
+
+    Run full test suite
+
+    Create PR to main
+
+    After approval, merge to main
+
+    Create git tag: git tag v2.0.0
+
+    Push tags: git push --tags
+
+    Deploy to production
+
+Getting Help
+Resources
+
+    API Documentation
+
+    Architecture Guide
+
+    Developer Guide
+
+    Troubleshooting Guide
+
+Communication
+
+    GitHub Issues: For bug reports and feature requests
+
+    Pull Requests: For code contributions
+
+    Discussions: For questions and discussions
+
+    Email: engineering@pharmaline.et
+
+Recognition
+
+Contributors will be recognized in:
+
+    Project README
+
+    Release notes
+
+    Contributor hall of fame
+
+    Internal recognition program
+
+Thank you for contributing to improving pharmaceutical distribution in Ethiopia! 🚀
+text
+
+
+This comprehensive package.json and associated configuration files provide:
+
+## Key Features:
+
+1. **Monorepo Management**: Workspaces for backend, frontend, and mobile
+2. **Complete Development Scripts**: Over 50 scripts covering all development needs
+3. **Quality Assurance**: Linting, formatting, testing, and security audits
+4. **Docker Integration**: Full containerization support
+5. **Database Management**: Migration and seeding workflows
+6. **CI/CD Ready**: Scripts for continuous integration
+7. **Release Management**: Semantic versioning and changelog generation
+8. **Documentation**: API docs and technical documentation
+9. **Health Monitoring**: Built-in health checks and metrics
+10. **Backup/Restore**: Data protection utilities
+
+## Usage Examples:
+
+```bash
+# Start development
+npm run dev
+
+# Run tests
+npm test
+
+# Deploy to production
+npm run deploy
+
+# Check code quality
+npm run lint
+
+# Update dependencies
+npm run update
+
+# Create a release
+npm run release
